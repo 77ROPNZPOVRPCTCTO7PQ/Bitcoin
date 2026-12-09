@@ -1,0 +1,51 @@
+pip install requests
+import requests
+
+# ข้อมูลเป้าหมายของคุณ
+TAPROOT_ADDRESS = "bc1p0xuc8jcae8jpppawzngsph7cx2ed6cwv8eg0grgcvdrzu2se4gpstht98d"
+TX_ID = "cbb32f3b46cb070d9be3a513f4a10ac8a02c34a851b7e0590211607b5f5d3709"
+BASE_URL = "https://mempool.space"
+
+def get_address_info(address):
+    url = f"{BASE_URL}/address/{address}"
+    response = requests.get(url)
+    if response.status_code == 200:
+        data = response.json()
+        # คำนวณยอดคงเหลือ (หน่วย Satoshi -> BTC)
+        funded = data['chain_stats']['funded_txo_sum']
+        spent = data['chain_stats']['spent_txo_sum']
+        balance_btc = (funded - spent) / 100_000_000
+        
+        print(f"=== ข้อมูลกระเป๋า Taproot ===")
+        print(f"Address: {address}")
+        print(f"ยอดคงเหลือ (Confirmed): {balance_btc:.8f} BTC")
+        print(f"จำนวนธุรกรรมทั้งหมด: {data['chain_stats']['tx_count']} รายการ\n")
+    else:
+        print("ไม่สามารถดึงข้อมูล Address ได้")
+
+def get_transaction_info(txid):
+    url = f"{BASE_URL}/tx/{txid}"
+    response = requests.get(url)
+    if response.status_code == 200:
+        tx = response.json()
+        confirmed = tx['status']['confirmed']
+        block_height = tx['status'].get('block_height', 'ยังไม่ยืนยัน')
+        fee_sats = tx['fee']
+        
+        print(f"=== ข้อมูล Transaction ===")
+        print(f"TXID: {txid}")
+        print(f"สถานะ: {'ยืนยันแล้ว (Confirmed)' if confirmed else 'รอยืนยัน (Unconfirmed)'}")
+        print(f"Block Height: {block_height}")
+        print(f"ค่าธรรมเนียม (Fee): {fee_sats} satoshis")
+        
+        # แสดงยอดเงินที่โอนเข้ากระเป๋าปลายทางใน TX นี้
+        for vout in tx['vout']:
+            if vout.get('scriptpubkey_address') == TAPROOT_ADDRESS:
+                amount_btc = vout['value'] / 100_000_000
+                print(f"ยอดรับเข้า Address นี้: {amount_btc:.8f} BTC")
+    else:
+        print("ไม่สามารถดึงข้อมูล Transaction ได้")
+
+if __name__ == "__main__":
+    get_address_info(TAPROOT_ADDRESS)
+    get_transaction_info(TX_ID)
