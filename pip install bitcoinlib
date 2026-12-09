@@ -1,0 +1,32 @@
+##pip install bitcoinlib
+from bitcoinlib.transactions import Transaction
+
+# ข้อมูลตั้งต้นจากที่คุณให้มา
+utxo_address = "37jKPSmbEGwgfacCr2nayn1wTaqMAbA94Z"
+amount_sats = 546  # 0.00000546 BTC
+script_pubkey = "a91442402a28dd61f2718a4b27ae72a4791d5bbdade787"
+
+# --- ข้อมูลที่ต้องกรอกเพิ่มเติมเพื่อใช้จ่าย (Spend) ---
+prev_txid = "ใส่_TXID_ของธุรกรรมที่โอนเงินเข้ามานี้"
+output_index = 0  # ลำดับของ Output (vout) ในธุรกรรมก่อนหน้า
+destination_address = "ใส่_ADDRESS_ปลายทาง"
+fee_sats = 200    # ค่าธรรมเนียมเครือข่าย (satoshis)
+
+# สร้าง Transaction
+t = Transaction(network='bitcoin')
+t.add_input(
+    prev_txid=prev_txid,
+    output_n=output_index,
+    value=amount_sats,
+    address=utxo_address
+)
+
+# เพิ่มผู้รับ (หักค่าธรรมเนียมออก)
+send_amount = amount_sats - fee_sats
+t.add_output(value=send_amount, address=destination_address)
+
+# หมายเหตุ: การ Sign P2SH จำเป็นต้องใช้ Private Key และ Redeem Script (เช่น P2SH-P2WPKH หรือ Multisig)
+# t.sign(keys=['ใส่_PRIVATE_KEY_WIF'])
+
+print("Unsigned Raw Transaction Hex:")
+print(t.raw_hex())
